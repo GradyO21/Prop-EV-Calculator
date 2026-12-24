@@ -7,7 +7,9 @@ It runs as a small Streamlit website and retrains itself from fresh game logs ev
 As of December 24, 2026 it trains on 50,262 player games from 284 players across four seasons.
 
 ## How it works
-1. **Data**: player and team game logs from `nba_api`, cached locally. Features only use games before the one being priced.
+1. **Data**: player and team game logs from `nba_api`, cached locally. Rolling features only use games
+   before the one being priced. Some starting values in `propev/config.py` (scoring rates, shot mix, zone defence)
+   are set by hand and apply to every season.
 2. **Points model**: a negative binomial GLM (statsmodels) with pace, opponent defence, recent form, home and
    back-to-back effects, plus player effects shrunk toward the average with empirical Bayes.
 3. **Minutes model**: a four-part mixture (early exit, blowout, regular game, overtime), so uncertain playing time
@@ -28,9 +30,19 @@ Lower is better. The improvement is small, and the blend weight and injury setti
 this is **not proof of an edge**. The fitted blend gives the market most of the weight (0.87 on December 24).
 Full table: [`analysis/injury_backtest/final0_table.txt`](analysis/injury_backtest/final0_table.txt).
 
-**Against a simple baseline** (trained on 2023-24 and 2024-25, tested on 2025-26; 60-player version from October 2026):
-forecast error (CRPS) was 0.161 points lower than a baseline using each player's scoring rate and recent minutes.
-Full output: [`analysis/holdout_validation_v13.txt`](analysis/holdout_validation_v13.txt).
+**On a held-out season** (trained on 2023-24 and 2024-25, tested on 3,159 games from 2025-26, 57 of the core players):
+
+| | CRPS |
+|---|---|
+| Career scoring rate x recent minutes | 4.400 |
+| Recent scoring rate x recent minutes | 4.311 |
+| This model, no market blend | 4.291 |
+
+Lower is better. The gain over the stronger baseline is about 0.5%, and without the hand-set starting values it is small
+enough to be noise. Most of the skill comes from recent form and minutes. Run
+[`analysis/holdout_baselines.py`](analysis/holdout_baselines.py) to repeat it. The older check in
+[`analysis/holdout_validation_v13.txt`](analysis/holdout_validation_v13.txt) shows a larger gain (0.161) because its
+baseline pulled every player toward the same scoring rate.
 
 ## Quick start
 ```powershell
@@ -54,6 +66,7 @@ your own Gemini or OpenAI key.
 | `evening_ev.py` | Evening job: price today's lines |
 | `app.py` + `webui.py` | The Streamlit website (pages below) and its styling, based on `Prop EV Calculator.pdf` |
 | `run_cli.py` | The old notebook flow from the command line (interactive prompts) |
+| `analysis/holdout_baselines.py` | Held-out season test against fair baselines |
 | `analysis/injury_backtest/` | Backtest of the missing-teammate adjustment on real lines |
 | `archive/` | Earlier notebook versions (v2 to v13), kept for history with their outputs cleared |
 
