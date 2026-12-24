@@ -1,0 +1,93 @@
+if __name__ == '__main__':
+  # 1. Math self-consistency verification
+  test_market_blend_self_consistency()
+
+  seasons = DEFAULT_SEASONS
+  target_pids = DEFAULT_TARGET_PIDS
+
+  # 2. Ingest player and team logs across the expanded 60-player pool
+  df_players = fetch_player_data(
+      target_pids, seasons=seasons, refresh_latest_season=False
+  )
+  df_teams = fetch_team_data(seasons=seasons, refresh_latest_season=False)
+
+  # 3. Fit base models
+  df_merged, model, scaler_params, player_alphas, minutes_model = (
+      prepare_and_train(df_players, df_teams)
+  )
+  pool_coverage_report(target_pids, df_players, df_merged)
+
+  # 4. Phase 1: Historical Opening/Closing Odds Feed Ingestion & OOS Calibration
+  odds_feed_engine = HistoricalAndLiveOddsFeedEngine()
+  val_results, val_metrics = time_split_validation(
+      df_merged,
+      train_seasons=('2023-24', '2024-25'),
+      test_season='2025-26',
+      odds_engine=odds_feed_engine,
+  )
+  calibrated_blend = val_metrics.get('calibrated_blend_weight', 0.40)
+
+  # 5. Phase 2 & Phase 3: Initialize Zone Defense Engine, Teammate Engine & Pre-Tip Injury Scraper
+  zone_defense_engine = OpponentZoneDefenseEngine(df_teams)
+  injury_engine = TeammateAvailabilityEngine(df_players)
+  pretip_scraper = PreTipInjuryLineupScraper(injury_engine)
+  pretip_scraper.load_report({
+      'MIN': [
+          {'player': 'Anthony Edwards', 'status': 'QUESTIONABLE'},
+          {'player': 'Naz Reid', 'status': 'ACTIVE', 'promoted_starter': True},
+      ],
+      'DEN': [{'player': 'Michael Porter Jr.', 'status': 'DOUBTFUL'}],
+  })
+
+  # 6. Auto-Evaluate Logged Daily Lines (from logger1.py) or Fallback to Sample Slate
+  logged_quotes = HistoricalAndLiveOddsFeedEngine.load_logged_lines_slate()
+  if logged_quotes:
+    print(
+        f'\n[Auto-Sync] Found {len(logged_quotes)} logged daily line(s) from'
+        ' logger1.py — running EV evaluation...'
+    )
+    slate_df = evaluate_logged_daily_lines(
+        model,
+        df_players,
+        df_teams,
+        df_merged,
+        scaler_params,
+        player_alphas,
+        minutes_model,
+        bankroll=1000.0,
+        market_blend_weight=calibrated_blend,
+        pretip_scraper=pretip_scraper,
+        auto_log_bets=True,
+    )
+  else:
+    sample_slate = build_default_sample_slate(df_merged)
+    slate_df = evaluate_prop_slate(
+        sample_slate,
+        model,
+        df_players,
+        df_teams,
+        df_merged,
+        scaler_params,
+        player_alphas,
+        minutes_model,
+        bankroll=1000.0,
+        market_blend_weight=calibrated_blend,
+        pretip_scraper=pretip_scraper,
+    )
+  if not slate_df.empty:
+    print_prop_report(slate_df.iloc[0].to_dict())
+
+  # 7. Launch Interactive Environment
+  interactive_evaluator(
+      model,
+      df_players,
+      df_teams,
+      df_merged,
+      scaler_params,
+      player_alphas,
+      minutes_model,
+      validation_passed=val_metrics['validation_passed'],
+      injury_engine=injury_engine,
+      pretip_scraper=pretip_scraper,
+      market_blend_weight=calibrated_blend,
+  )

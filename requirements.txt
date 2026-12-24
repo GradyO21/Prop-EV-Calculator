@@ -1,0 +1,6 @@
+numpy
+pandas>=3.0
+scipy
+statsmodels>=0.15
+nba_api
+streamlit>=1.68

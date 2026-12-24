@@ -1,0 +1,9 @@
+{
+  "MIN": [
+    {"player": "Anthony Edwards", "status": "QUESTIONABLE"},
+    {"player": "Naz Reid", "status": "ACTIVE", "promoted_starter": true}
+  ],
+  "DEN": [
+    {"player": "Jamal Murray", "status": "OUT"}
+  ]
+}

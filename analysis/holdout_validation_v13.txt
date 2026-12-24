@@ -1,0 +1,19 @@
+Held-out season check, notebook v13 (October 2026, 60 players)
+Validation model: trained on 2023-24 and 2024-25, tested on 2025-26.
+NOTE: the odds in this check are SIMULATED. Every line that depends on odds (blended CRPS, Brier,
+log loss, ROI, PnL, CLV and the blend weight) is therefore not evidence of an edge.
+'Delta CRPS (Raw GLM - Base)' and the minutes PIT do not use odds.
+
+Training pooled model on 10673 player games across 60 players...
+Model converged: True | Global Alpha: 0.0551
+
+================ DEPLOYED-MIXTURE OUT-OF-SAMPLE VALIDATION ================
+Calibrated Blend Weight                : 0.55
+Delta CRPS (Raw GLM - Base)            : -0.161
+Delta CRPS (Blended - Base) [95% CI]   : -0.153 [-0.197, -0.109]
+Prop-Line Brier Improvement vs Open    : -0.0029 | Log-Loss Diff: -0.0058
+OOS Portfolio Betting ROI (575 bets)  : +22.24% (Win%: 60.7%, PnL: $+1394.42 on $6270, Sharpe: 4.38)
+Mean OOS Closing Line Value (CLV)      : +1.80%
+Raw Uncalibrated Points PIT KS p-value : 0.010 | Recalibrated KS p: 0.893
+Minutes PIT KS p-value                 : 0.676 (Target > 0.05)
+Validation Gate Status                 : PASSED

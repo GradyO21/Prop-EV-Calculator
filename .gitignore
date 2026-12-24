@@ -1,0 +1,55 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+*.env
+data/lines/.vision_api_key
+**/.vision_api_key
+*secret*
+*credential*
+*.pem
+*.key
+.streamlit/secrets.toml
+
+# --- Python environments and caches ---
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# --- Model artifacts (rebuilt nightly by train_model.py) ---
+artifacts/
+*.pkl
+*.joblib
+
+# --- Downloaded / cached NBA data (re-fetched by the code) ---
+nba_cache/
+
+# --- Runtime data and outputs (change daily, kept local) ---
+logs/
+data/ev/
+data/screenshots/
+data/lines/*
+!data/lines/player_registry.csv
+data/injuries/*
+!data/injuries/injury_report.example.json
+bet_tracker.csv
+bet_tracker.backup_*.csv
+
+# --- Local tooling ---
+/.*/
+!/.streamlit/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# --- Private or superseded files kept on this computer only ---
+bet_tracker*.csv
+portfolio_tracker.ipynb
+/Prop Calculator Project/
+/prop_ev_calculator(v13).ipynb
+/Line_Logger(1).ipynb
+/_main_block.txt
